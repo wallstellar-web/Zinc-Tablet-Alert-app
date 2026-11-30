@@ -1,0 +1,13 @@
+{
+  "name": "Zinc Tablet Alert",
+  "short_name": "Zinc Alert",
+  "description": "Enter your meal times and get an alert to take zinc acetate 2 hours after food.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1f2",
+  "theme_color": "#20414f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

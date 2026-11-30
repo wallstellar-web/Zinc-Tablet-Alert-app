@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zinc Tablet Alert</title>
+<meta name="theme-color" content="#20414f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clear, medicine-cabinet tidy — reassuring, never alarming until it has to be
+   IDEA: a pharmacy dosing card: each meal is a line, the dose time hangs large beside it
+   PICTURE: the live schedule itself, with the next dose counting down in a deep band
+   COLOUR and TYPE: zinc-slate band, chalk-white card, one coral accent for "take now"; Outfit numerals, Figtree text
+   LAYOUT: one column — countdown band, three meal rows, settings, today's log */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f2,#0e1518);--card:light-dark(#ffffff,#162127);--ink:light-dark(#13232b,#e6eef1);
+--mute:light-dark(#5b6c73,#93a6ad);--line:light-dark(#d9e0e3,#26353c);
+--band:light-dark(#20414f,#16303b);--bandink:#f1f7f9;--acc:#ef5b3f;--ok:light-dark(#1f7a5a,#5fd0a4);--soft:light-dark(#f4f7f8,#1b282f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.band{background:var(--band);color:var(--bandink);padding:22px max(4vw,14px) 26px}
+.band .in{max-width:620px;margin:0 auto}
+h1{font:600 15px/1.2 Figtree,sans-serif;margin:0 0 14px;opacity:.85}
+.next-l{font-size:15px;opacity:.8}
+.next-t{font:700 clamp(44px,13vw,64px)/1.05 Outfit,sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.next-c{font:500 17px/1.3 Figtree;opacity:.92;margin-top:4px}
+.unlock{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12);font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:#ffb4a5}.dot.on{background:#7fe3b8}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-top:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.off{opacity:.5}
+.meal{font:600 18px/1.2 Figtree}
+.ate{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.adj button{min-width:0;padding:0 12px;font-size:14px}
+.dose{text-align:right;align-self:center}
+.dose b{display:block;font:700 30px/1 Outfit;white-space:nowrap}
+.dose small{color:var(--mute);font-size:13px;white-space:nowrap}
+.dose.due b{color:var(--acc)}.dose.taken b{color:var(--ok)}
+input[type=time],input[type=number]{font:500 16px Figtree;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+input[type=number]{width:84px}
+button{font:600 15px Figtree;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button.pri{background:var(--band);color:#fff;border-color:transparent}
+button.acc{background:var(--acc);color:#fff;border-color:transparent}
+button.ghost{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:6px}
+.tog input{width:20px;height:20px;accent-color:var(--band)}
+.sec{padding:16px}
+.sec h2{font:600 17px Figtree;margin:0 0 10px}
+.set{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log span:last-child{white-space:nowrap;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:16px 2px 0}
+.ov{position:fixed;inset:0;background:var(--acc);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:9}
+.ov.show{display:flex}
+.ov .big{font:700 clamp(36px,11vw,56px)/1.05 Outfit;margin:10px 0}
+.ov p{font-size:18px;max-width:30ch;margin:0 0 22px}
+.ov .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.ov button{min-width:150px;font-size:17px}
+.ov .take{background:#fff;color:var(--acc);border:0}
+.ov .snz{background:transparent;color:#fff;border:2px solid #fff}
+.ring{width:84px;height:84px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;font:700 34px Outfit}
+@media (prefers-reduced-motion:no-preference){.ov.show .ring{animation:pulse 1.2s ease-in-out infinite}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+</style>
+</head>
+<body>
+<div class="band"><div class="in">
+  <h1>Zinc acetate · 2 hours after food</h1>
+  <div class="next-l" id="nextL">Next tablet</div>
+  <div class="next-t" id="nextT">--:--</div>
+  <div class="next-c" id="nextC">Enter a meal time below</div>
+  <div class="unlock">
+    <span class="pill"><span class="dot" id="sDot"></span><span id="sTxt">Sound off — tap to enable</span></span>
+    <button class="ghost" id="testBtn" type="button">Test alert</button>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <div class="card" id="meals"></div>
+
+  <div class="card"><div class="sec">
+    <h2>Settings</h2>
+    <div class="set">
+      <label for="gap">Take tablet</label>
+      <input type="number" id="gap" min="15" max="360" step="5" inputmode="numeric">
+      <span>minutes after the meal</span>
+    </div>
+  </div></div>
+
+  <div class="card"><div class="sec">
+    <h2>Today's log</h2>
+    <ul class="log" id="log"></ul>
+  </div></div>
+
+  <p class="note">Keep this page open (screen on) for the alert to ring — browsers can't ring a closed page. Follow your doctor's or pharmacist's directions for the dose.</p>
+</div>
+
+<div class="ov" id="ov" role="alertdialog" aria-labelledby="ovT">
+  <div class="ring">Zn</div>
+  <div class="big" id="ovT">Take zinc tablet</div>
+  <p id="ovP">It's been 2 hours since your meal.</p>
+  <div class="btns">
+    <button class="take" id="takeBtn" type="button">I've taken it</button>
+    <button class="snz" id="snzBtn" type="button">Snooze 10 min</button>
+  </div>
+</div>
+
+<script>
+{
+const MEALS=[{k:'b',n:'Breakfast'},{k:'l',n:'Lunch'},{k:'d',n:'Dinner'}];
+const KEY='zincAlert.v1',KEEP=20*3600e3;
+let st={gap:120,on:{b:true,l:true,d:true},m:{},taken:{},fired:{},snooze:{},log:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmt12=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+
+function prune(){
+  const now=Date.now();
+  for(const {k} of MEALS){
+    if(st.m[k]&&now-st.m[k]>KEEP){delete st.m[k];delete st.taken[k];delete st.fired[k];delete st.snooze[k]}
+  }
+  st.log=st.log.filter(x=>now-x.t<KEEP);
+}
+const doseAt=k=>st.m[k]?st.m[k]+st.gap*60e3:null;
+
+function setMeal(k,val){
+  if(!val){delete st.m[k];delete st.taken[k];delete st.fired[k];delete st.snooze[k];save();render();return}
+  const [h,mi]=val.split(':').map(Number);const d=new Date();d.setHours(h,mi,0,0);
+  if(d.getTime()-Date.now()>3600e3)d.setDate(d.getDate()-1);
+  st.m[k]=d.getTime();delete st.taken[k];delete st.fired[k];delete st.snooze[k];save();render();
+}
+
+// Build the meal rows once, so inputs are never replaced while in use
+$('meals').innerHTML=MEALS.map(({k,n})=>`<div class="row" id="r-${k}">
+  <div><div class="meal">${n}</div>
+    <div class="ate"><input type="time" id="t-${k}" aria-label="${n} time">
+    <button type="button" class="pri" data-now="${k}">Ate now</button></div>
+    <div class="ate adj"><button type="button" data-adj="${k}" data-m="-10">−10 min</button><button type="button" data-adj="${k}" data-m="10">+10 min</button><button type="button" data-clr="${k}">Clear</button></div>
+    <label class="tog"><input type="checkbox" id="o-${k}" data-on="${k}"> Remind me after ${n.toLowerCase()}</label>
+  </div>
+  <div class="dose" id="d-${k}"><small>Tablet at</small><b></b><small></small></div>
+</div>`).join('');
+for(const {k} of MEALS){
+  const inp=$('t-'+k);
+  const apply=()=>{if(inp.value&&!(st.m[k]&&hm(st.m[k])===inp.value))setMeal(k,inp.value)};
+  inp.addEventListener('change',apply);inp.addEventListener('blur',apply);
+}
+$('gap').value=st.gap;
+function syncInputs(){
+  for(const {k} of MEALS){
+    const inp=$('t-'+k),v=st.m[k]?hm(st.m[k]):'';
+    if(document.activeElement!==inp&&inp.value!==v)inp.value=v;
+    $('o-'+k).checked=!!st.on[k];
+  }
+}
+
+function render(){
+  prune();
+  const now=Date.now();
+  for(const {k} of MEALS){
+    const dz=doseAt(k);let cls='',sub='—';
+    if(dz){
+      if(st.taken[k]){cls='taken';sub='Taken '+fmt12(st.taken[k])}
+      else if(dz<=now){cls='due';sub='Due now'}
+      else{const mins=Math.ceil((dz-now)/60e3);sub='in '+(mins>=60?Math.floor(mins/60)+'h ':'')+(mins%60)+'m'}
+    }
+    $('r-'+k).classList.toggle('off',!st.on[k]);
+    const d=$('d-'+k);d.className='dose '+cls;
+    d.querySelector('b').textContent=dz?fmt12(dz):'--:--';
+    d.querySelectorAll('small')[1].textContent=sub;
+  }
+  // next dose
+  const pend=MEALS.filter(({k})=>st.on[k]&&st.m[k]&&!st.taken[k]).map(({k,n})=>({k,n,t:st.snooze[k]||doseAt(k)})).sort((a,b)=>a.t-b.t);
+  if(pend.length){
+    const p=pend[0];$('nextL').textContent='Next tablet · after '+p.n.toLowerCase();
+    $('nextT').textContent=fmt12(p.t);
+    const s=Math.max(0,Math.round((p.t-now)/1000));
+    $('nextC').textContent=s===0?'Take it now':'in '+(s>=3600?Math.floor(s/3600)+'h ':'')+Math.floor(s%3600/60)+'m '+pad(s%60)+'s';
+  }else{
+    $('nextL').textContent='Next tablet';$('nextT').textContent='--:--';
+    $('nextC').textContent=Object.keys(st.taken).length?'All entered doses taken':'Enter a meal time below';
+  }
+  $('log').innerHTML=st.log.length?st.log.slice().reverse().map(x=>`<li><span>${x.n}</span><span>${fmt12(x.t)}</span></li>`).join(''):'<li><span>No tablets logged yet</span><span></span></li>';
+}
+
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-now]');
+  if(a){const k=a.dataset.now;st.m[k]=Date.now();delete st.taken[k];delete st.fired[k];delete st.snooze[k];save();syncInputs();render();return}
+  const j=e.target.closest('[data-adj]');
+  if(j){const k=j.dataset.adj;const base=st.m[k]||Date.now();st.m[k]=base+(+j.dataset.m)*60e3;
+    if(st.m[k]>Date.now()+3600e3)st.m[k]=Date.now();delete st.taken[k];delete st.fired[k];delete st.snooze[k];save();syncInputs();render();return}
+  const c=e.target.closest('[data-clr]');
+  if(c){setMeal(c.dataset.clr,'');syncInputs()}
+});
+document.addEventListener('change',e=>{
+  const c=e.target.closest('[data-on]');if(c){st.on[c.dataset.on]=c.checked;save();render()}
+});
+$('gap').addEventListener('change',e=>{const v=Math.min(360,Math.max(15,+e.target.value||120));st.gap=v;st.fired={};save();render()});
+
+// sound
+let ac=null,beepTimer=null,beepStop=null;
+function unlock(){
+  if(ac)return;
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();$('sDot').classList.add('on');$('sTxt').textContent='Sound on'}catch(e){}
+}
+document.addEventListener('pointerdown',unlock,{once:false});
+function beep(){
+  if(!ac)return;
+  const t=ac.currentTime;
+  [0,.28,.56].forEach(o=>{const g=ac.createGain(),os=ac.createOscillator();os.type='sine';os.frequency.value=880;
+    g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.5,t+o+.02);g.gain.linearRampToValueAtTime(0,t+o+.2);
+    os.connect(g).connect(ac.destination);os.start(t+o);os.stop(t+o+.22)});
+  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+}
+let curK=null;
+function fire(k,test){
+  curK=k;const n=MEALS.find(m=>m.k===k)?.n||'meal';
+  $('ovP').textContent=test?'This is a test. Your real alert will look and sound like this.':`It's been ${st.gap>=60&&st.gap%60===0?st.gap/60+' hour'+(st.gap>60?'s':''):st.gap+' minutes'} since ${n.toLowerCase()}.`;
+  $('ov').classList.add('show');$('takeBtn').focus();
+  beep();clearInterval(beepTimer);beepTimer=setInterval(beep,3000);
+  clearTimeout(beepStop);beepStop=setTimeout(()=>clearInterval(beepTimer),90e3);
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Take zinc tablet',{body:$('ovP').textContent})}catch(e){}
+  if(!test){st.fired[k]=Date.now();save()}
+}
+function closeOv(){$('ov').classList.remove('show');clearInterval(beepTimer);curK=null}
+$('takeBtn').addEventListener('click',()=>{
+  if(curK&&curK!=='test'){const n=MEALS.find(m=>m.k===curK).n;st.taken[curK]=Date.now();delete st.snooze[curK];st.log.push({n:'After '+n.toLowerCase(),t:Date.now()});save()}
+  closeOv();render();
+});
+$('snzBtn').addEventListener('click',()=>{
+  if(curK&&curK!=='test'){st.snooze[curK]=Date.now()+10*60e3;delete st.fired[curK];save()}
+  closeOv();render();
+});
+$('testBtn').addEventListener('click',()=>{unlock();try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}fire('test',true)});
+
+let wl=null;
+async function keepAwake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('pointerdown',keepAwake);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();tick()}});
+
+function tick(){
+  const now=Date.now();
+  if(!$('ov').classList.contains('show')){
+    for(const {k} of MEALS){
+      if(!st.on[k]||!st.m[k]||st.taken[k]||st.fired[k])continue;
+      const due=st.snooze[k]||doseAt(k);
+      if(due<=now){fire(k);break}
+    }
+  }
+  render();syncInputs();
+}
+syncInputs();render();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
